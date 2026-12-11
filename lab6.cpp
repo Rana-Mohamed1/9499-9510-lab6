@@ -35,7 +35,61 @@ void finish_process (int index,int finish ){
     p.turnaround_time = p.finish_time - p.arrival_time;
     p.waiting_time = p.turnaround_time - p.service_time;
 }
-
+void mark_running (int index , int time){
+    if (time < last_time_instant)  timeline[index][time] = '*';
+}
+void fill_waiting(){
+    for (std::size_t i = 0; i < processes.size(); ++i) {
+        for (int time=processes[i].arrival_time; time < processes[i].finish_time && time < last_time_instant; ++time){
+            if (timeline[i][time] == ' ') timeline[i][time] = '.';
+        }
+    }
+        
+}
+void print_trace(const std::string &label) {
+    std::printf("%-6s", label.c_str());
+    for (int t = 0; t <= last_time_instant; ++t) std::printf("%d ", t % 10);
+    std::printf("\n");
+    std::string dashes(6 + 2 * last_time_instant + 2, '-');
+    std::printf("%s\n", dashes.c_str());
+    for (int i = 0; i < number_of_processes; ++i) {
+        std::printf("%-6c|", processes[i].process_name);
+        for (int t = 0; t < last_time_instant; ++t) {
+            std::printf("%c|", timeline[i][t]);
+        }
+        std::printf(" \n");
+    }
+    std::printf("%s\n\n", dashes.c_str());
+}
+void print_stats(const std::string &label) {
+    std::printf("%s\n", label.c_str());
+    std::printf("Process    |");
+    for (int i = 0; i < number_of_processes; ++i)
+        std::printf("  %c  |", processes[i].process_name);
+    std::printf("\nArrival    |");
+    for (int i = 0; i < number_of_processes; ++i)
+        std::printf("%3d  |", processes[i].arrival_time);
+    std::printf("\nService    |");
+    for (int i = 0; i < number_of_processes; ++i)
+        std::printf("%3d  |", processes[i].service_time);
+    std::printf(" Mean|");
+    std::printf("\nFinish     |");
+    for (int i = 0; i < number_of_processes; ++i)
+        std::printf("%3d  |", processes[i].finish_time);
+    std::printf("-----|");
+    double sum_turnaround = 0, sum_norm = 0;
+    std::printf("\nTurnaround |");
+    for (int i = 0; i < number_of_processes; ++i) {
+        std::printf("%3d  |", processes[i].turnaround_time);
+        sum_turnaround += processes[i].turnaround_time;
+        sum_norm += (double)processes[i].turnaround_time / processes[i].service_time;
+    }
+    std::printf("%5.2f|", sum_turnaround / number_of_processes);
+    std::printf("\nNormTurn   |");
+    for (int i = 0; i < number_of_processes; ++i)
+        std::printf("%5.2f|", (double)processes[i].turnaround_time / processes[i].service_time);
+    std::printf("%5.2f|\n\n", sum_norm / number_of_processes);
+}
 void FCFS(){
     std::vector<int> order;
     std::queue<int> ready_queue;
