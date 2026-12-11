@@ -1,0 +1,3 @@
+Compile:  make          (needs g++ and make)
+Run:      ./lab6 < 01a-input.txt
+Test:     cat 01a-input.txt | ./lab6 | diff 01a-output.txt -

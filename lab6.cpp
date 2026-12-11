@@ -2,6 +2,8 @@
 #include <iostream>
 #include <string>
 #include <sstream>
+#include <algorithm>
+#include <queue>
 struct process {
     char process_name;
     int arrival_time;
@@ -15,6 +17,14 @@ struct process {
 std::vector<process> processes;
 int number_of_processes = 0;
 int last_time_instant = 0;
+std::vector<std::string> timeline;
+void FCFS(){
+    std::vector<int> order;
+    for (std::size_t i = 0; i < processes.size(); ++i) {
+        order.push_back(i);
+    }
+
+}
 int main() {
     std::string mode; // "trace" or "stats"
     int output_mode;
@@ -38,7 +48,7 @@ int main() {
     }
     std::vector<int> policy_numbers;
     std::vector<int> time_quantums;
-    for (int i = 0; i < policies.size(); ++i) {
+    for (std::size_t i = 0; i < policies.size(); ++i) {
         std::string current_policy = policies[i];
         std::string::size_type dash_position = current_policy.find('-');
         int policy_number ;
