@@ -100,6 +100,32 @@ void Round_Robin (int q){
         current_time++;
     }
 }
+void shortest_process_next(){
+    int current_time = 0;
+    int finished = 0;
+    std::vector<bool> finished_processes(number_of_processes, false);
+    while (finished < number_of_processes) {
+        int shortest = -1;
+        for (int i = 0; i < number_of_processes; ++i){
+            if (finished_processes[i] || processes[i].arrival_time > current_time) continue;
+            if (shortest == -1 || processes[i].service_time < processes[shortest].service_time ||
+                (processes[i].service_time == processes[shortest].service_time && processes[i].arrival_time < processes[shortest].arrival_time)) {
+                     shortest = i;  
+            }
+        }
+        if (shortest == -1) { // no process arrived yet
+            current_time ++;
+            continue;
+        }
+        for (int t = 0; t < processes[shortest].service_time; ++t) {
+            mark_running(shortest, current_time + t);
+        }
+        current_time = current_time + processes[shortest].service_time;
+        finish_process(shortest, current_time);
+        finished_processes[shortest] = true;
+        finished++;
+    }
+}
 void print_trace(const std::string &label) {
     std::printf("%-6s", label.c_str());
     for (int t = 0; t <= last_time_instant; ++t) std::printf("%d ", t % 10);
