@@ -172,7 +172,7 @@ void print_stats(const std::string &label) {
 }
 int main() {
     std::string mode; // "trace" or "stats"
-    int output_mode;
+    int output_mode =0; // 1 for trace, 2 for stats
     std::getline(std::cin, mode);
     if (mode == "trace") {
         output_mode = 1;
@@ -222,6 +222,25 @@ int main() {
         newprocess.finish_time =newprocess.waiting_time =newprocess.turnaround_time = 0;
         processes.push_back(newprocess);
     }
-
-
+    for (std::size_t i = 0; i < policy_numbers.size(); ++i) {
+        reset_all();
+        std::string policy_label;
+        if (policy_numbers[i] == 1) {
+            policy_label = "FCFS";
+            FCFS();
+        } else if (policy_numbers[i] == 2) {
+            Round_Robin(time_quantums[i]);
+            policy_label = "RR-" + std::to_string(time_quantums[i]);
+        } else if (policy_numbers[i] == 3) {
+            policy_label = "SPN";
+            shortest_process_next();
+        } else {
+            std::cout << "Invalid policy number: " << policy_numbers[i] << std::endl;
+            continue;
+        }
+        fill_waiting();
+        if (output_mode == 1) print_trace(policy_label);
+        else if (output_mode == 2) print_stats(policy_label);
+    }
+    return 0;
 }
