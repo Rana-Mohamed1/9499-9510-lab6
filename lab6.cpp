@@ -46,6 +46,60 @@ void fill_waiting(){
     }
         
 }
+void FCFS(){
+    std::vector<int> order;
+    for (std::size_t i = 0; i < processes.size(); ++i) {
+        order.push_back(i);
+    }
+    std::stable_sort(order.begin(), order.end(), [](int a, int b) {
+        return processes[a].arrival_time < processes[b].arrival_time;
+    });
+    int current_time = 0;
+    for (std::size_t i = 0; i < order.size(); ++i) {
+        int index = order[i];
+        //if the cpu is idle , move the current time to the arrival time of the next process
+        if (current_time < processes[index].arrival_time) current_time = processes[index].arrival_time;
+        for (int t = 0; t < processes[index].service_time; ++t) {
+            mark_running(index, current_time + t);
+        }
+        current_time = current_time + processes[index].service_time;
+        finish_process(index, current_time);
+    }
+}
+void Round_Robin (int q){
+    std::queue<int> ready_queue;
+    int current_time = 0;
+    int finished = 0;
+    int running_process = -1;
+    int used_quantum_time = 0;
+    bool quantum_ended = false;
+    while (finished < number_of_processes) {
+        for (int i = 0; i < number_of_processes; ++i){ //new arrivals enter the queue first
+            if (processes[i].arrival_time == current_time) ready_queue.push(i);
+        }
+        if (quantum_ended){ //if the process has finished its quantum,goes to the back of the queue
+            ready_queue.push(running_process);
+            running_process = -1;
+            quantum_ended = false;
+        }
+        if (running_process == -1 && !ready_queue.empty()) { //cpu is idle and there are processes in the ready queue , take the first process from the queue
+            running_process = ready_queue.front();
+            ready_queue.pop();
+            used_quantum_time = 0;
+        }
+        if (running_process != -1){
+            mark_running(running_process, current_time);
+            processes[running_process].remaining_time--;
+            used_quantum_time++;
+            if (processes[running_process].remaining_time == 0) { //process finished
+                finish_process(running_process, current_time + 1);
+                running_process = -1;
+                finished++;
+            } else if (used_quantum_time == q) quantum_ended = true; //quantum ended
+        }
+        current_time++;
+    }
+}
 void print_trace(const std::string &label) {
     std::printf("%-6s", label.c_str());
     for (int t = 0; t <= last_time_instant; ++t) std::printf("%d ", t % 10);
@@ -89,19 +143,6 @@ void print_stats(const std::string &label) {
     for (int i = 0; i < number_of_processes; ++i)
         std::printf("%5.2f|", (double)processes[i].turnaround_time / processes[i].service_time);
     std::printf("%5.2f|\n\n", sum_norm / number_of_processes);
-}
-void FCFS(){
-    std::vector<int> order;
-    std::queue<int> ready_queue;
-    for (std::size_t i = 0; i < processes.size(); ++i) {
-        order.push_back(i);
-    }
-    std::sort(order.begin(), order.end(), [](int a, int b) {
-        return processes[a].arrival_time < processes[b].arrival_time;
-    });
-    int current_time = 0;
-    std::size_t next_process = 0;
-
 }
 int main() {
     std::string mode; // "trace" or "stats"
