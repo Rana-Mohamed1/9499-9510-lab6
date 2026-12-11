@@ -4,6 +4,7 @@
 #include <sstream>
 #include <algorithm>
 #include <queue>
+#include <cstdio>
 struct process {
     char process_name;
     int arrival_time;
@@ -17,12 +18,35 @@ struct process {
 std::vector<process> processes;
 int number_of_processes = 0;
 int last_time_instant = 0;
-std::vector<std::string> timeline;
+std::vector<std::string> timeline; //timeline[i][t]='*' running,'.' waiting,' ' nothing
+void reset_all(){
+    for (std::size_t i = 0; i < processes.size(); ++i) {
+        processes[i].remaining_time = processes[i].service_time;
+        processes[i].finish_time = 0;
+        processes[i].waiting_time = 0;
+        processes[i].turnaround_time = 0;
+    }
+    timeline.assign(processes.size(), std::string(last_time_instant, ' '));
+}
+void finish_process (int index,int finish ){
+    process &p = processes[index];
+    p.remaining_time = 0;
+    p.finish_time = finish;
+    p.turnaround_time = p.finish_time - p.arrival_time;
+    p.waiting_time = p.turnaround_time - p.service_time;
+}
+
 void FCFS(){
     std::vector<int> order;
+    std::queue<int> ready_queue;
     for (std::size_t i = 0; i < processes.size(); ++i) {
         order.push_back(i);
     }
+    std::sort(order.begin(), order.end(), [](int a, int b) {
+        return processes[a].arrival_time < processes[b].arrival_time;
+    });
+    int current_time = 0;
+    std::size_t next_process = 0;
 
 }
 int main() {
