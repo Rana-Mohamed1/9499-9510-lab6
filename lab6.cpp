@@ -382,8 +382,23 @@ int main() {
         } else if (policy_numbers[i] == 3) {
             policy_label = "SPN";
             shortest_process_next();
+                } else if (policy_numbers[i] == 4) {
+            policy_label = "SRT";
+            shortest_remaining_time();
+        } else if (policy_numbers[i] == 5) {
+            policy_label = "HRRN";
+            highest_response_ratio_next();
+        } else if (policy_numbers[i] == 6) {
+            policy_label = "FB-1";
+            feedback(false);
+        } else if (policy_numbers[i] == 7) {
+            policy_label = "FB-2i";
+            feedback(true);
+        } else if (policy_numbers[i] == 8) {
+            policy_label = "Aging";
+            aging(time_quantums[i]);
         } else {
-            std::cout << "Invalid policy number: " << policy_numbers[i] << std::endl;
+            std::cerr << "Invalid policy number: " << policy_numbers[i] << std::endl;
             continue;
         }
         fill_waiting();
