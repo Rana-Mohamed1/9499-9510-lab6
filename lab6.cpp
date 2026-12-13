@@ -127,6 +127,153 @@ void shortest_process_next(){
         finished++;
     }
 }
+void shortest_remaining_time(){
+    int current_time = 0;
+    int finished = 0;
+    int running_process = -1;
+    while (finished < number_of_processes) {
+        //choose the arrived process with the smallest remaining time (checked at every time unit)
+        int shortest = -1;
+        for (int i = 0; i < number_of_processes; ++i){
+            if (processes[i].remaining_time == 0 || processes[i].arrival_time > current_time) continue;
+            if (shortest == -1 || processes[i].remaining_time < processes[shortest].remaining_time) {
+                shortest = i;
+            } else if (processes[i].remaining_time == processes[shortest].remaining_time && shortest != running_process) {
+                //tie: the running process continues, otherwise the one that arrived first
+                if (i == running_process || processes[i].arrival_time < processes[shortest].arrival_time) shortest = i;
+            }
+        }
+        running_process = shortest;
+        if (running_process != -1) {
+            mark_running(running_process, current_time);
+            processes[running_process].remaining_time--;
+            if (processes[running_process].remaining_time == 0) {
+                finish_process(running_process, current_time + 1);
+                finished++;
+            }
+        }
+        current_time++;
+    }
+}
+void highest_response_ratio_next(){
+    int current_time = 0;
+    int finished = 0;
+    std::vector<bool> finished_processes(number_of_processes, false);
+    while (finished < number_of_processes) {
+        int highest = -1;
+        double highest_ratio = 0;
+        for (int i = 0; i < number_of_processes; ++i){
+            if (finished_processes[i] || processes[i].arrival_time > current_time) continue;
+            //response ratio = (waiting time + service time) / service time
+            double ratio = (double)(current_time - processes[i].arrival_time + processes[i].service_time) / processes[i].service_time;
+            if (highest == -1 || ratio > highest_ratio ||
+                (ratio == highest_ratio && processes[i].arrival_time < processes[highest].arrival_time)) {
+                highest = i;
+                highest_ratio = ratio;
+            }
+        }
+        if (highest == -1) { // no process arrived yet
+            current_time ++;
+            continue;
+        }
+        for (int t = 0; t < processes[highest].service_time; ++t) {
+            mark_running(highest, current_time + t);
+        }
+        current_time = current_time + processes[highest].service_time;
+        finish_process(highest, current_time);
+        finished_processes[highest] = true;
+        finished++;
+    }
+}
+//feedback: quantum_is_power_of_two = false -> FB-1 (q=1 at every level) , true -> FB-2i (q = 2^level)
+void feedback(bool quantum_is_power_of_two){
+    std::vector<std::queue<int> > levels(1); //levels[0] is the highest priority queue
+    std::vector<int> process_level(number_of_processes, 0);
+    int current_time = 0;
+    int finished = 0;
+    int running_process = -1;
+    int used_quantum_time = 0;
+    int quantum = 1;
+    bool quantum_ended = false;
+    while (finished < number_of_processes) {
+        for (int i = 0; i < number_of_processes; ++i){ //new processes enter the first level
+            if (processes[i].arrival_time == current_time) levels[0].push(i);
+        }
+        if (quantum_ended){
+            bool someone_waiting = false;
+            for (std::size_t l = 0; l < levels.size(); ++l){
+                if (!levels[l].empty()) someone_waiting = true;
+            }
+            //the process goes one level down only if other processes are waiting
+            if (someone_waiting) process_level[running_process]++;
+            if (levels.size() <= (std::size_t)process_level[running_process]) levels.resize(process_level[running_process] + 1);
+            levels[process_level[running_process]].push(running_process);
+            running_process = -1;
+            quantum_ended = false;
+        }
+        if (running_process == -1) { //take the first process of the highest non-empty level
+            for (std::size_t l = 0; l < levels.size(); ++l){
+                if (!levels[l].empty()) {
+                    running_process = levels[l].front();
+                    levels[l].pop();
+                    break;
+                }
+            }
+            if (running_process != -1) {
+                used_quantum_time = 0;
+                if (quantum_is_power_of_two) quantum = 1 << process_level[running_process];
+                else quantum = 1;
+            }
+        }
+        if (running_process != -1){
+            mark_running(running_process, current_time);
+            processes[running_process].remaining_time--;
+            used_quantum_time++;
+            if (processes[running_process].remaining_time == 0) {
+                finish_process(running_process, current_time + 1);
+                running_process = -1;
+                finished++;
+            } else if (used_quantum_time == quantum) quantum_ended = true;
+        }
+        current_time++;
+    }
+}
+//aging: the third value of the input is the priority , processes never finish so we simulate last_time_instant units
+void aging(int q){
+    std::deque<int> ready_list;
+    std::vector<int> current_priority(number_of_processes);
+    for (int i = 0; i < number_of_processes; ++i) current_priority[i] = processes[i].priority;
+    int running_process = -1;
+    int used_quantum_time = 0;
+    for (int current_time = 0; current_time < last_time_instant; ++current_time) {
+        for (int i = 0; i < number_of_processes; ++i){
+            if (processes[i].arrival_time == current_time) ready_list.push_back(i);
+        }
+        if (running_process == -1 || used_quantum_time == q) { //the scheduler runs
+            for (std::size_t k = 0; k < ready_list.size(); ++k) current_priority[ready_list[k]]++; //ready processes get +1
+            if (running_process != -1) { //the current process gets its initial priority back and goes to the end of the list
+                current_priority[running_process] = processes[running_process].priority;
+                ready_list.push_back(running_process);
+                running_process = -1;
+            }
+            int best = -1; //highest priority , if equal the one that waited the longest (first in the list)
+            for (int k = 0; k < (int)ready_list.size(); ++k) {
+                if (best == -1 || current_priority[ready_list[k]] > current_priority[ready_list[best]]) best = k;
+            }
+            if (best != -1) {
+                running_process = ready_list[best];
+                ready_list.erase(ready_list.begin() + best);
+                used_quantum_time = 0;
+            }
+        }
+        if (running_process != -1) {
+            mark_running(running_process, current_time);
+            used_quantum_time++;
+        }
+    }
+    //it never finishes so we set the finish time to last_time_instant for all processes
+    for (int i = 0; i < number_of_processes; ++i) processes[i].finish_time = last_time_instant;
+}
 void print_trace(const std::string &label) {
     std::printf("%-6s", label.c_str());
     for (int t = 0; t <= last_time_instant; ++t) std::printf("%d ", t % 10);
