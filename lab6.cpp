@@ -403,7 +403,7 @@ int main() {
         }
         fill_waiting();
         if (output_mode == 1) print_trace(policy_label);
-        else if (output_mode == 2) print_stats(policy_label);
+        else if (output_mode == 2 && policy_numbers[i] != 8) print_stats(policy_label); //aging has no service time , so no stats
     }
     return 0;
 }
