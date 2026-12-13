@@ -114,7 +114,7 @@ void shortest_process_next(){
                      shortest = i;  
             }
         }
-        if (shortest == -1) { // no process arrived yet
+        if (shortest == -1) { //no process arrived till now 
             current_time ++;
             continue;
         }
@@ -139,7 +139,7 @@ void shortest_remaining_time(){
             if (shortest == -1 || processes[i].remaining_time < processes[shortest].remaining_time) {
                 shortest = i;
             } else if (processes[i].remaining_time == processes[shortest].remaining_time && shortest != running_process) {
-                //tie: the running process continues, otherwise the one that arrived first
+                //tie: the running process continues otherwise the one that arrived first
                 if (i == running_process || processes[i].arrival_time < processes[shortest].arrival_time) shortest = i;
             }
         }
